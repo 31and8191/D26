@@ -10,22 +10,22 @@ $z^2-5y^2=\pm4$, as used in the proof of the Lucas classification.
 | --- | --- |
 | `check_congruences.py` | Exact residue check for the congruence lemma and its table. |
 | `audit.py` | Entry point for the congruence, irreducibility, and exact arithmetic checks. |
-| `solve.gp` | Original GP source for the conic identities, quartics, all 100 Thue calls, filtering and the return to Lucas indices. |
-| `verify.py` | Original exact arithmetic auditor. |
-| `irreducibility.py` | Original exact factor checks for the three quartics. |
+| `solve.gp` | PARI/GP program for the conic identities, quartics, all 100 Thue calls, filtering, and the return to Lucas indices. |
+| `verify.py` | Exact arithmetic audit of the reduction and filtering. |
+| `irreducibility.py` | Exact factor checks for the three quartics. |
 | `check_receipt.py` | Checks the reported polynomials, result lists, other run output, and successful exit. |
 | `solve.txt` | GP/PARI 2.11.4 computational transcript with every call and result. |
 | `solve.time` | Normalized exit receipt with the GP stack warning and process exit status. |
 | `thue_calls.txt` | All 100 `THUE case=` lines from `solve.txt`, including 77 empty lists. |
 | `SHA256SUMS` | SHA-256 hashes of this README, the scripts and the retained data. |
 
-In the original scripts, `m,n` stand for the manuscript's conic
+In `solve.gp` and `verify.py`, `m,n` stand for the manuscript's conic
 parameters `m,r`, and the third quadratic form `C` stands for `W_j`.
 
 ## Check the retained computation
 
 From the checkout or extracted directory, use Python 3.8 or later with
-the standard library. Run the original Python checks through `audit.py`,
+the standard library. Run the arithmetic checks through `audit.py`,
 which refuses to run when assertions are disabled. The `-E` flag ignores
 Python environment settings such as `PYTHONOPTIMIZE`. On macOS, you can use
 `shasum -a 256 -c SHA256SUMS` in place of the checksum command.
@@ -38,13 +38,13 @@ python3 -E -B audit.py
 
 The congruence check uses only integer arithmetic and the parameters
 stated in the paper. It rules out 84 of 100 indexed cases, leaving
-16 cases covering 14 distinct equations. The original arithmetic
+16 cases covering 14 distinct equations. The arithmetic
 auditors verify irreducibility, the conic and Bézout identities, the
 quartic expansions, all indexed right-hand sides, all 58 returned pairs,
 and the filter to `[(1, 0), (4, 1), (17, 34)]`. The proof needs complete
 solution lists for the 16 surviving cases, including two empty lists.
-Completeness relies on PARI/GP's Thue implementation. The original run
-uses `thueinit(f,1)` and the two-argument form of `thue`, for which the
+Completeness relies on PARI/GP's Thue implementation. The PARI/GP 2.11.4
+run used `thueinit(f,1)` and the two-argument form of `thue`, for which the
 user documentation gives completeness without assuming GRH.
 [PARI/GP 2.11.4 and its documentation](https://pari.math.u-bordeaux.fr/pub/pari/OLD/2.11/)
 
