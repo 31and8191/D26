@@ -25,9 +25,9 @@ parameters `m,r`, and the third quadratic form `C` stands for `W_j`.
 ## Check the retained computation
 
 From the checkout or extracted directory, use Python 3.8 or later with
-the standard library. The entry point `audit.py` refuses to run with
-assertions disabled. The `-E` flag ignores Python environment settings
-such as `PYTHONOPTIMIZE`. On macOS, you can use
+the standard library. Run the original Python checks through `audit.py`,
+which refuses to run when assertions are disabled. The `-E` flag ignores
+Python environment settings such as `PYTHONOPTIMIZE`. On macOS, you can use
 `shasum -a 256 -c SHA256SUMS` in place of the checksum command.
 
 ```sh
