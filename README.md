@@ -17,7 +17,8 @@ $z^2-5y^2=\pm4$, as used in the proof of the Lucas classification.
 | `solve.txt` | GP/PARI 2.11.4 computational transcript with every call and result. |
 | `solve.time` | Normalized exit receipt with the GP stack warning and process exit status. |
 | `thue_calls.txt` | All 100 `THUE case=` lines from `solve.txt`, including 77 empty lists. |
-| `SHA256SUMS` | SHA-256 hashes of this README, the scripts and the retained data. |
+| `LICENSE` | MIT license. |
+| `SHA256SUMS` | SHA-256 hashes of the files listed above and this README. |
 
 In `solve.gp` and `verify.py`, `m,n` stand for the manuscript's conic
 parameters `m,r`, and the third quadratic form `C` stands for `W_j`.
@@ -90,3 +91,9 @@ grep '^THUE case=' solve.txt > thue_calls.txt
 python3 -E -B check_receipt.py --gp-version "${D26_GP_VERSION:-2.11.4}"
 python3 -E -B audit.py
 ```
+
+## Copyright and license
+
+© Institute for Defense Analyses (IDA), 2026. The code was developed by the IDA Center for Computing Sciences operating as a Federally Funded Research and Development Center using U.S. Government funds.
+
+The code is available under the [MIT license](LICENSE).
