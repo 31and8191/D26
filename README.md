@@ -8,63 +8,78 @@ $z^2-5y^2=\pm4$, as used in the proof of the Lucas classification.
 
 | File | Contents |
 | --- | --- |
+| `check_congruences.py` | Exact residue check for the congruence lemma and its table. |
+| `audit.py` | Entry point for the congruence, irreducibility, and exact arithmetic checks. |
 | `solve.gp` | Original GP source for the conic identities, quartics, all 100 Thue calls, filtering and the return to Lucas indices. |
-| `verify.py` | Original exact arithmetic auditor. It reads the transcript and exit receipt from its own directory. |
-| `check_receipt.py` | Strict check of the reported output, run markers, exit status, and call projection. |
+| `verify.py` | Original exact arithmetic auditor. |
+| `irreducibility.py` | Original exact factor checks for the three quartics. |
+| `check_receipt.py` | Checks the reported polynomials, result lists, other run output, and successful exit. |
 | `solve.txt` | GP/PARI 2.11.4 computational transcript with every call and result. |
-| `solve.time` | Normalized exit receipt with the stack-size warning and actual successful exit status. |
+| `solve.time` | Normalized exit receipt with the GP stack warning and process exit status. |
 | `thue_calls.txt` | All 100 `THUE case=` lines from `solve.txt`, including 77 empty lists. |
-| `irreducibility.py` | Exact factor checks for the three quartics. |
 | `SHA256SUMS` | SHA-256 hashes of this README, the scripts and the retained data. |
 
-In the code, `m,n` stand for the manuscript's conic parameters `m,r`,
-and the third quadratic form `C` stands for `W_j`.
+In the original scripts, `m,n` stand for the manuscript's conic
+parameters `m,r`, and the third quadratic form `C` stands for `W_j`.
 
 ## Check the retained computation
 
 From the checkout or extracted directory, use Python 3.8 or later with
-the standard library. The arithmetic checks require enabled assertions.
-The `-E` flag ignores Python environment settings such as
-`PYTHONOPTIMIZE`. The checks were run with Python 3.9.25.
+the standard library. The entry point `audit.py` refuses to run with
+assertions disabled. The `-E` flag ignores Python environment settings
+such as `PYTHONOPTIMIZE`. On macOS, you can use
+`shasum -a 256 -c SHA256SUMS` in place of the checksum command.
 
 ```sh
 sha256sum -c SHA256SUMS
 python3 -E -B check_receipt.py
-python3 -E -B irreducibility.py
-python3 -E -B verify.py
+python3 -E -B audit.py
 ```
 
-The receipt checker requires the expected GP version, a single successful
-exit status, and agreement between the call projection and the transcript.
-It compares all fixed stdout lines against a fingerprint of the retained
-run, including the flag, case initialization markers, subtotals, and solution
-summaries. Elapsed times may vary.
+The congruence check uses only integer arithmetic and the parameters
+stated in the paper. It rules out 84 of 100 indexed cases, leaving
+16 cases covering 14 distinct equations. The original arithmetic
+auditors verify irreducibility, the conic and Bézout identities, the
+quartic expansions, all indexed right-hand sides, all 58 returned pairs,
+and the filter to `[(1, 0), (4, 1), (17, 34)]`. The proof needs complete
+solution lists for the 16 surviving cases, including two empty lists.
+Completeness relies on PARI/GP's Thue implementation. The original run
+uses `thueinit(f,1)` and the two-argument form of `thue`, for which the
+user documentation gives completeness without assuming GRH.
+[PARI/GP 2.11.4 and its documentation](https://pari.math.u-bordeaux.fr/pub/pari/OLD/2.11/)
 
-The irreducibility checker works over the rationals. The original
-arithmetic auditor verifies the conic and Bézout identities, the quartic
-expansions, the exact set of 100 call inputs, all 58 returned pairs, and
-the filter to `[(1, 0), (4, 1), (17, 34)]`. The 100 indexed calls cover 92
-distinct equations. Completeness of each list, including the empty lists,
-comes from PARI/GP's documented unconditional algorithm and its
-implementation. The run uses `thueinit(f,1)` followed by the two-argument
-form of `thue`. [PARI reference](https://pari.math.u-bordeaux.fr/dochtml/html/Polynomials_and_power_series.html#thue)
+The receipt checker compares all fixed stdout lines against a fingerprint
+of the retained run, including the polynomials, flag marker, subtotals,
+and solution summaries. It also checks the version banner, the projection
+of all Thue rows, and the GP diagnostic and exit record. Elapsed times may
+vary.
 
 ## Recompute the Thue lists
 
-Use GP/PARI 2.11.4 to reproduce the bundled output. A previous GP/PARI 2.17.4
-run also returned the same 100 call lines. Run the following from the
-checkout or extracted directory. It uses one low-priority GP process with one thread and
-writes the replay to a new scratch directory. Standard shell utilities
-provide the file operations and comparison.
+Use GP/PARI 2.11.4 to reproduce the bundled output. A macOS replay
+with GP/PARI 2.17.2 also matched all fixed output and all 100 call lines.
+For that version, set `D26_GP_VERSION=2.17.2` in the shell before
+running the commands below. The value specifies the expected banner.
+
+Run from the checkout or extracted directory. The commands request low
+priority and use one GP process with one thread. If the system refuses
+to lower the priority, its diagnostic goes to your terminal. GP's own
+diagnostics go into the scratch receipt. The GP setting `recover=0`
+makes a GP error fatal, and the receipt checker also checks the captured
+diagnostics and result lines.
 
 ```sh
 set -eu
-sha256sum -c SHA256SUMS
-reference=$(pwd -P)
+if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum -c SHA256SUMS
+else
+    shasum -a 256 -c SHA256SUMS
+fi
 replay=$(mktemp -d)
-cp solve.gp verify.py irreducibility.py "$replay/"
+cp solve.gp check_receipt.py audit.py check_congruences.py irreducibility.py verify.py "$replay/"
 cd "$replay"
-if nice -n 19 gp -fq -D nbthreads=1 solve.gp > solve.txt 2> solve.time; then
+printf 'Replay directory: %s\n' "$replay"
+if nice -n 19 sh -c 'exec gp -fq -D nbthreads=1 -D recover=0 solve.gp 2> solve.time' > solve.txt; then
     printf 'Exit status: 0\n' >> solve.time
 else
     status=$?
@@ -72,13 +87,6 @@ else
     exit "$status"
 fi
 grep '^THUE case=' solve.txt > thue_calls.txt
-python3 -E -B "$reference/check_receipt.py" .
-python3 -E -B irreducibility.py
-python3 -E -B verify.py
+python3 -E -B check_receipt.py --gp-version "${D26_GP_VERSION:-2.11.4}"
+python3 -E -B audit.py
 ```
-
-For a replay with another GP version, set the expected banner using
-`--gp-version MAJOR.MINOR.PATCH` on the receipt checker. The comparison
-requires the same fixed stdout, including the order and formatting of
-the Thue rows. The retained low-priority runs took about 2 seconds of CPU
-time and used less than 60 MB of memory.
